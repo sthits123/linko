@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"boot.dev/linko/internal/store"
+	pkgerr "github.com/pkg/errors"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -25,15 +26,22 @@ var (
 var indexPage string
 
 func (s *server) handlerIndex(w http.ResponseWriter, r *http.Request) {
+	_, span := tracer.Start(r.Context(), "handlerIndex")
+	defer span.End()
 	w.Header().Set("Content-Type", "text/html")
 	io.WriteString(w, indexPage)
 }
 
 func (s *server) handlerLogin(w http.ResponseWriter, r *http.Request) {
+	_, span := tracer.Start(r.Context(), "handler.login")
+	defer span.End()
+
 	w.WriteHeader(http.StatusOK)
 }
 
 func (s *server) handlerShortenLink(w http.ResponseWriter, r *http.Request) {
+	_, span := tracer.Start(r.Context(), "handler.shorten_link")
+	defer span.End()
 	user, ok := r.Context().Value(UserContextKey).(string)
 	if !ok || user == "" {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
@@ -50,7 +58,7 @@ func (s *server) handlerShortenLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := checkDestination(longURL); err != nil {
-		s.logger.Error("invalid target URL", "error", err)
+		s.logger.Error("invalid target URL", "error", pkgerr.WithStack(err))
 		http.Error(w, "invalid target URL", http.StatusBadRequest)
 		return
 	}
@@ -78,7 +86,7 @@ func (s *server) handlerRedirect(w http.ResponseWriter, r *http.Request) {
 	}
 	_, _ = bcrypt.GenerateFromPassword([]byte(longURL), bcrypt.DefaultCost)
 	if err := checkDestination(longURL); err != nil {
-		http.Error(w, "destination unavailable", http.StatusBadGateway)
+		http.Error(w, "navailable", http.StatusBadGateway)
 		return
 	}
 
